@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IdeaFlow | Group Brainstorming</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0f172a;
+            --sidebar: rgba(30, 41, 59, 0.7);
+            --card-bg: rgba(51, 65, 85, 0.4);
+            --glass: rgba(255, 255, 255, 0.05);
+            --border: rgba(255, 255, 255, 0.1);
+            --primary: #818cf8;
+            --accent: #f472b6;
+            --success: #34d399;
+            --text: #f8fafc;
+            --text-dim: #94a3b8;
+            --font-head: 'Outfit', sans-serif;
+            --font-body: 'Inter', sans-serif;
+        }
+
+        [data-theme="light"] {
+            --bg: #f1f5f9;
+            --sidebar: rgba(255, 255, 255, 0.8);
+            --card-bg: #ffffff;
+            --glass: rgba(0, 0, 0, 0.03);
+            --border: rgba(0, 0, 0, 0.08);
+            --text: #0f172a;
+            --text-dim: #64748b;
+            --primary: #6366f1;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: var(--font-body); }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+            transition: background 0.4s ease;
+        }
+
+        /* --- Background Animation --- */
+        .ambient-glow {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1;
+            background: 
+                radial-gradient(circle at 15% 50%, rgba(99, 102, 241, 0.15), transparent 25%),
+                radial-gradient(circle at 85% 30%, rgba(244, 114, 182, 0.15), transparent 25%);
+            filter: blur(60px);
+        }
+
+        /* --- Sidebar --- */
+        .sidebar {
+            width: 280px;
+            background: var(--sidebar);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid var(--border);
+            padding: 2rem 1.5rem;
+            display: flex; flex-direction: column; gap: 2rem;
+            z-index: 10;
+        }
+
+        .logo {
+            font-family: var(--font-head); font-weight: 800; font-size: 1.6rem;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            display: flex; align-items: center; gap: 0.5rem;
+        }
+
+        .menu-item {
+            padding: 0.9rem 1rem; border-radius: 12px; cursor: pointer;
+            color: var(--text-dim); font-weight: 600; display: flex; align-items: center; gap: 0.8rem;
+            transition: all 0.2s;
+        }
+        .menu-item:hover, .menu-item.active { background: var(--glass); color: var(--text); }
+        .menu-item.active { border-left: 3px solid var(--primary); }
+
+        .leaderboard {
+            margin-top: auto; background: var(--glass); padding: 1rem; border-radius: 16px;
+        }
+        .leader-row {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 0.5rem 0; font-size: 0.85rem; border-bottom: 1px solid var(--border);
+        }
+        .leader-row:last-child { border: none; }
+
+        /* --- Main Content --- */
+        .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; position: relative; }
+
+        .top-bar {
+            padding: 1.5rem 3rem; display: flex; justify-content: space-between; align-items: center;
+        }
+
+        .filter-pill {
+            padding: 0.5rem 1.2rem; border-radius: 50px; border: 1px solid var(--border);
+            background: var(--glass); color: var(--text-dim); cursor: pointer; font-size: 0.85rem; font-weight: 600;
+        }
+        .filter-pill.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+        .grid-container {
+            flex: 1; padding: 1rem 3rem 3rem; overflow-y: auto;
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.5rem;
+        }
+
+        /* --- Idea Card --- */
+        .idea-card {
+            background: var(--card-bg); border: 1px solid var(--border); border-radius: 20px;
+            padding: 1.5rem; position: relative; transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: flex; flex-direction: column; gap: 1rem;
+        }
+        .idea-card:hover { transform: translateY(-6px); border-color: var(--primary); box-shadow: 0 20px 40px -10px rgba(0,0,0,0.3); }
+
+        .card-header { display: flex; justify-content: space-between; align-items: flex-start; }
+        
+        .tag {
+            font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px;
+            padding: 0.3rem 0.8rem; border-radius: 6px;
+        }
+        .tag-tech { background: rgba(99, 102, 241, 0.2); color: #818cf8; }
+        .tag-design { background: rgba(244, 114, 182, 0.2); color: #f472b6; }
+        .tag-marketing { background: rgba(52, 211, 153, 0.2); color: #34d399; }
+
+        .card-body { font-size: 1.1rem; line-height: 1.5; color: var(--text); font-weight: 500; }
+
+        .card-footer {
+            display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 1rem; border-top: 1px solid var(--border);
+        }
+
+        .author { display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--text-dim); }
+        .avatar { width: 26px; height: 26px; border-radius: 50%; background: var(--primary); display: grid; place-items: center; color: white; font-size: 0.7rem; font-weight: 700; }
+
+        .vote-btn {
+            background: var(--glass); border: 1px solid var(--border); padding: 0.4rem 0.8rem; border-radius: 8px;
+            cursor: pointer; display: flex; align-items: center; gap: 0.4rem; color: var(--text); font-weight: 700; transition: 0.2s;
+        }
+        .vote-btn:hover { background: rgba(255,255,255,0.1); }
+        .vote-btn.voted { background: var(--accent); border-color: var(--accent); color: white; }
+
+        /* --- Drawer --- */
+        .drawer-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); z-index: 99; display: none;
+        }
+        .drawer {
+            position: fixed; top: 0; right: -500px; width: 450px; height: 100%;
+            background: var(--bg); border-left: 1px solid var(--border); z-index: 100;
+            transition: right 0.4s ease; padding: 2rem; display: flex; flex-direction: column; gap: 1.5rem;
+            box-shadow: -20px 0 50px rgba(0,0,0,0.5);
+        }
+        .drawer.open { right: 0; }
+
+        /* --- Inputs --- */
+        .input-group label { font-size: 0.75rem; font-weight: 700; color: var(--text-dim); text-transform: uppercase; margin-bottom: 0.5rem; display: block; }
+        input, textarea, select {
+            width: 100%; padding: 0.9rem; border-radius: 12px; background: var(--glass);
+            border: 1px solid var(--border); color: var(--text); outline: none; font-size: 0.95rem;
+        }
+        input:focus, textarea:focus { border-color: var(--primary); }
+
+        .btn-main {
+            width: 100%; padding: 1rem; border-radius: 12px; border: none; font-weight: 700; font-size: 1rem;
+            background: linear-gradient(135deg, var(--primary), var(--accent)); color: white; cursor: pointer;
+            transition: transform 0.2s; box-shadow: 0 10px 20px rgba(99, 102, 241, 0.3);
+        }
+        .btn-main:hover { transform: translateY(-2px); }
+
+        /* --- Comment Section --- */
+        .comments-list {
+            flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 1rem;
+            border-top: 1px solid var(--border); padding-top: 1rem;
+        }
+        .comment-item {
+            background: var(--glass); padding: 0.8rem; border-radius: 8px; font-size: 0.9rem;
+        }
+
+        /* FAB */
+        .fab {
+            position: fixed; bottom: 2rem; right: 2rem; width: 64px; height: 64px; border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), var(--accent)); color: white;
+            display: grid; place-items: center; font-size: 2rem; cursor: pointer; border: none;
+            box-shadow: 0 10px 30px rgba(244, 114, 182, 0.4); transition: transform 0.2s;
+        }
+        .fab:hover { transform: scale(1.1) rotate(90deg); }
+
+    </style>
+</head>
+<body data-theme="dark">
+
+    <div class="ambient-glow"></div>
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="logo">
+            ⚡ IdeaFlow
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+            <div class="menu-item active" onclick="setFilter('all', this)"><span>💡</span> All Ideas</div>
+            <div class="menu-item" onclick="setFilter('trending', this)"><span>🔥</span> Trending</div>
+            <div class="menu-item" onclick="setFilter('my', this)"><span>👤</span> My Ideas</div>
+        </div>
+
+        <div class="leaderboard">
+            <h4 style="margin-bottom: 1rem; color: var(--text-dim); font-size: 0.8rem;">TOP CONTRIBUTORS</h4>
+            <div id="leaderboardList">
+                <!-- Dynamic Leaders -->
+            </div>
+        </div>
+        
+        <button onclick="toggleTheme()" style="background:transparent; border:none; color:var(--text-dim); cursor:pointer; font-size:0.8rem; margin-top:1rem;">🌓 Switch Theme</button>
+    </aside>
+
+    <!-- Main Board -->
+    <main class="main">
+        <div class="top-bar">
+            <div>
+                <h1 style="font-family: var(--font-head); font-size: 2rem;">Innovation Board</h1>
+                <p style="color: var(--text-dim);">Share, vote, and build on ideas together.</p>
+            </div>
+            <div style="display: flex; gap: 0.5rem;">
+                <div class="filter-pill active" onclick="filterCat('All', this)">All</div>
+                <div class="filter-pill" onclick="filterCat('Tech', this)">Tech</div>
+                <div class="filter-pill" onclick="filterCat('Design', this)">Design</div>
+                <div class="filter-pill" onclick="filterCat('Marketing', this)">Marketing</div>
+            </div>
+        </div>
+
+        <div class="grid-container" id="ideaGrid">
+            <!-- Ideas render here -->
+        </div>
+    </main>
+
+    <!-- Add Button -->
+    <button class="fab" onclick="openDrawer('create')">+</button>
+
+    <!-- Drawer (Create & View) -->
+    <div class="drawer-overlay" id="drawerOverlay" onclick="closeDrawer()"></div>
+    
+    <div class="drawer" id="ideaDrawer">
+        <!-- Create Mode -->
+        <div id="createMode" style="display: none; height: 100%; flex-direction: column; gap: 1.5rem;">
+            <h2>Launch New Idea</h2>
+            
+            <div class="input-group">
+                <label>The Big Idea</label>
+                <textarea id="newIdeaText" rows="4" placeholder="Describe your idea in detail..."></textarea>
+            </div>
+
+            <div class="input-group">
+                <label>Category</label>
+                <select id="newCategory">
+                    <option value="Tech">Tech</option>
+                    <option value="Design">Design</option>
+                    <option value="Marketing">Marketing</option>
+                    <option value="Operations">Operations</option>
+                </select>
+            </div>
+
+            <div class="input-group">
+                <label>Proposed By</label>
+                <select id="newAuthor">
+                    <option value="Nimal">Nimal</option>
+                    <option value="Sara">Sara</option>
+                    <option value="Ravi">Ravi</option>
+                    <option value="Maya">Maya</option>
+                </select>
+            </div>
+
+            <button class="btn-main" onclick="submitIdea()">🚀 Publish Idea</button>
+        </div>
+
+        <!-- View/Discuss Mode -->
+        <div id="viewMode" style="display: none; height: 100%; flex-direction: column; gap: 1.5rem;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span id="viewTag" class="tag tag-tech">TECH</span>
+                <button onclick="deleteIdea()" style="background:none; border:none; color:var(--text-dim); cursor:pointer;">🗑️</button>
+            </div>
+            
+            <h2 id="viewText" style="line-height: 1.4;">Idea Text</h2>
+            
+            <div style="display:flex; gap:1rem; align-items:center; font-size:0.9rem; color:var(--text-dim);">
+                <span>By <strong id="viewAuthor" style="color:var(--text);">Author</strong></span>
+                <span>•</span>
+                <span id="viewVotes">0 Votes</span>
+            </div>
+
+            <div class="comments-list" id="commentsList"></div>
+
+            <div style="margin-top: auto; display:flex; gap:0.5rem;">
+                <input type="text" id="commentInput" placeholder="Add to the discussion...">
+                <button class="btn-main" style="width: auto; padding: 0 1.5rem;" onclick="addComment()">Send</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- State ---
+        let ideas = JSON.parse(localStorage.getItem('ideaflow_data')) || [
+            { id: 1, text: "Dark mode for the admin dashboard to reduce eye strain.", category: "Design", author: "Sara", votes: 12, voted: false, comments: [] },
+            { id: 2, text: "Automated weekly reports sent via Slack integration.", category: "Tech", author: "Nimal", votes: 8, voted: false, comments: [] }
+        ];
+        
+        let currentFilter = 'All';
+        let activeIdeaId = null;
+
+        // --- Init ---
+        renderBoard();
+        updateLeaderboard();
+
+        // --- Core Functions ---
+        function submitIdea() {
+            const text = document.getElementById('newIdeaText').value.trim();
+            if (!text) return;
+
+            ideas.unshift({
+                id: Date.now(),
+                text: text,
+                category: document.getElementById('newCategory').value,
+                author: document.getElementById('newAuthor').value,
+                votes: 0,
+                voted: false,
+                comments: []
+            });
+
+            save();
+            renderBoard();
+            updateLeaderboard();
+            closeDrawer();
+            document.getElementById('newIdeaText').value = "";
+        }
+
+        function toggleVote(e, id) {
+            e.stopPropagation();
+            const idea = ideas.find(i => i.id === id);
+            if (idea.voted) {
+                idea.votes--;
+                idea.voted = false;
+            } else {
+                idea.votes++;
+                idea.voted = true;
+            }
+            save();
+            renderBoard();
+            updateLeaderboard();
+        }
+
+        function renderBoard() {
+            const grid = document.getElementById('ideaGrid');
+            const filtered = ideas.filter(i => currentFilter === 'All' || i.category === currentFilter);
+            
+            grid.innerHTML = filtered.map(idea => `
+                <div class="idea-card" onclick="openDrawer('view', ${idea.id})">
+                    <div class="card-header">
+                        <span class="tag tag-${idea.category.toLowerCase()}">${idea.category}</span>
+                    </div>
+                    <div class="card-body">${escapeHtml(idea.text)}</div>
+                    <div class="card-footer">
+                        <div class="author">
+                            <div class="avatar">${idea.author.charAt(0)}</div>
+                            <span>${idea.author}</span>
+                        </div>
+                        <button class="vote-btn ${idea.voted ? 'voted' : ''}" onclick="toggleVote(event, ${idea.id})">
+                            ▲ ${idea.votes}
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // --- Drawer Logic ---
+        function openDrawer(mode, id = null) {
+            const drawer = document.getElementById('ideaDrawer');
+            const overlay = document.getElementById('drawerOverlay');
+            const createEl = document.getElementById('createMode');
+            const viewEl = document.getElementById('viewMode');
+
+            createEl.style.display = mode === 'create' ? 'flex' : 'none';
+            viewEl.style.display = mode === 'view' ? 'flex' : 'none';
+
+            if (mode === 'view' && id) {
+                activeIdeaId = id;
+                const idea = ideas.find(i => i.id === id);
+                document.getElementById('viewText').innerText = idea.text;
+                document.getElementById('viewAuthor').innerText = idea.author;
+                document.getElementById('viewTag').innerText = idea.category;
+                document.getElementById('viewTag').className = `tag tag-${idea.category.toLowerCase()}`;
+                document.getElementById('viewVotes').innerText = `${idea.votes} Votes`;
+                renderComments(idea);
+            }
+
+            overlay.style.display = 'block';
+            setTimeout(() => drawer.classList.add('open'), 10);
+        }
+
+        function closeDrawer() {
+            document.getElementById('ideaDrawer').classList.remove('open');
+            setTimeout(() => document.getElementById('drawerOverlay').style.display = 'none', 400);
+        }
+
+        function addComment() {
+            const text = document.getElementById('commentInput').value.trim();
+            if (!text) return;
+            
+            const idea = ideas.find(i => i.id === activeIdeaId);
+            idea.comments.push({ text, author: "Me", time: "Just now" });
+            
+            save();
+            renderComments(idea);
+            document.getElementById('commentInput').value = "";
+        }
+
+        function renderComments(idea) {
+            const list = document.getElementById('commentsList');
+            if (idea.comments.length === 0) {
+                list.innerHTML = `<div style="text-align:center; color:var(--text-dim); margin-top:2rem;">No comments yet. Start the discussion!</div>`;
+                return;
+            }
+            list.innerHTML = idea.comments.map(c => `
+                <div class="comment-item">
+                    <div style="font-weight:700; font-size:0.8rem; color:var(--primary);">${c.author}</div>
+                    <div style="color:var(--text); margin-top:0.2rem;">${escapeHtml(c.text)}</div>
+                </div>
+            `).join('');
+        }
+
+        function deleteIdea() {
+            if (confirm("Delete this idea?")) {
+                ideas = ideas.filter(i => i.id !== activeIdeaId);
+                save();
+                renderBoard();
+                closeDrawer();
+            }
+        }
+
+        // --- Utils ---
+        function updateLeaderboard() {
+            const counts = {};
+            ideas.forEach(i => {
+                if (!counts[i.author]) counts[i.author] = 0;
+                counts[i.author] += i.votes;
+            });
+            
+            const sorted = Object.entries(counts).sort((a,b) => b[1] - a[1]);
+            
+            document.getElementById('leaderboardList').innerHTML = sorted.map((entry, idx) => `
+                <div class="leader-row">
+                    <div style="display:flex; gap:0.5rem; align-items:center;">
+                        <span style="color:var(--text-dim); width:15px;">${idx+1}</span>
+                        <span>${entry[0]}</span>
+                    </div>
+                    <span style="font-weight:700; color:var(--accent);">${entry[1]} pts</span>
+                </div>
+            `).join('');
+        }
+
+        function filterCat(cat, el) {
+            currentFilter = cat;
+            document.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
+            el.classList.add('active');
+            renderBoard();
+        }
+
+        function save() { localStorage.setItem('ideaflow_data', JSON.stringify(ideas)); }
+        function toggleTheme() { document.body.setAttribute('data-theme', document.body.getAttribute('data-theme') === 'light' ? 'dark' : 'light'); }
+        function escapeHtml(text) { const div = document.createElement('div'); div.textContent = text; return div.innerHTML; }
+
+    </script>
+</body>
+</html>
